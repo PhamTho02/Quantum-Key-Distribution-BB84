@@ -1,41 +1,96 @@
-# Quantum-Key-Distribution-BB84
-This is a Q# implementation of the BB84 protocol, which is a quantum-based key distribution protocol. Once the keys are exchanged they are used as a OneTimePad to encrypt a message and send it between Alice and Bob. Q# is a quantum simulator which we use to simulate entangled particles and basis to observe the "spin" of each charged proton. 
+# BB84 Quantum Key Distribution demo
 
-# Process
-1. Prepare the qubits (Alice’s operation selects a random bit value and a random basis for encoding)
-2. Receive qubits (Bob’s operation selects random basis and measures the qubit)
-3. Calculate the sifted key and use it to encrypt a “hello quantum world” message(Alice & Bob communicate via a classical channel,exchange basis values, and discard the measurements where the bases did not match, encrypt/exchange/decrypt a “hello quantum world” message between Alice & Bob)
-4. Introduce an evesdropper (Eve randomly selects a basis and measures the qubit before sending the qubit along to Bob). Your Eve operation should log/output the basis & measurements. NOTE: If Eve were to share basis choices with Alice or Bob, they would effectively form a sifted key between Eve & the other party. That said, MITM is meant to stay hidden, so EVve would just relay the qubits without telling Alice/Bob.
-5. Detect the MITM attack (the sifted key does not allow encryption/decryption).
+This project is an educational, end-to-end simulation of BB84. Q# simulates the
+quantum exchange; Python runs the scenarios, performs SHA-256 privacy
+amplification, and uses the accepted key as a one-time pad.
 
-# Installation
+It demonstrates:
+
+1. Alice preparing random bits in the Pauli-Z or Pauli-X basis.
+2. An optional intercept-resend attack by Eve.
+3. Optional bit-flip channel noise.
+4. Bob measuring in a randomly selected basis.
+5. Basis sifting and QBER estimation from a disclosed sample.
+6. Aborting when QBER exceeds the configured threshold.
+7. Privacy amplification and encryption only after key acceptance.
+
+BB84 does not require entanglement. This project simulates qubits and ideal
+measurements; it does not control physical photon sources or detectors.
+
+## Expected result
+
+Running without options executes two scenarios:
+
+- **Normal channel:** QBER should be close to 0%, a key is accepted, and the
+  message is encrypted and decrypted.
+- **Intercept-resend attack:** with Eve intercepting 100% of qubits, QBER should
+  approach 25%, exceed the default 11% threshold, and encryption is aborted.
+
+For Eve interception probability `p`, the ideal expected QBER is approximately:
+
+```text
+QBER = p x 1/2 x 1/2 = p/4
 ```
-$ sudo apt update
-$ sudo apt install software-properties-common apt-transport-https
-$ wget -qO-https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > packages.microsoft.gpg
-$ sudo install -o root -g root -m 644 packages.microsoft.gpg /etc/apt/trusted.gpg.d/
-$ sudo sh -c 'echo "deb [arch=amd64 signed-by=/etc/apt/trusted.gpg.d/packages.microsoft.gpg] https://packages.microsoft.com/repos/vscode stable main" > /etc/apt/sources.list.d/vscode.list'
-$ sudo apt install code
-$ wget https://packages.microsoft.com/config/ubuntu/20.10/packages-microsoft-prod.deb -O packages-microsoft-prod.deb
-$ sudo dpkg -i packages-microsoft-prod.deb
-$sudo apt install -y apt-transport-https
-$sudo apt install -y dotnet-sdk-3.1
-$ sudo apt install -y dotnet-sdk-5.0
-$ sudo apt update
 
-Once VSCode & the SDK are installed, open it on your VM and manually add the Microsoft Quantum Development Kit
+## Run
 
-$ pip3 install onetimepad
-$ conda create -n qsharp-env -c quantum-engineering qsharp notebook
-$ conda activate qsharp-env
+Requirements:
+
+- Python 3.10 or newer.
+- Microsoft QDK 1.30 or newer, installed from `requirements.txt`.
+
+No .NET SDK is required. Install the Python dependency once:
+
+```bash
+python -m pip install --upgrade -r requirements.txt
 ```
 
-# How to Run
-The Python script will call the .qs program which will first conduct the quantum key exchange and then return Bob and Alice's private keys, which will be used in the python script to encrypt a message using OneTimePad to send between each other. You can also adjust Line 18 of the Program.qs script from RunBB84Protocol(32, 0.0) -> RunBB84Protocol(32, 1.0) which will change the probability that qubits are being intercepted. 
+The modern Q# project is defined by `qsharp.json`; its source is in
+`src/Program.qs`. Start the complete two-scenario demo with:
 
-`python3 run.py`
+```bash
+python run.py
+```
 
-# Resources
-`https://www.strathweb.com/2020/10/introduction-to-quantum-computing-with-q-part-9-bb84-quantum-key-distribution/`
+Start the interactive presentation UI with:
 
-`https://docs.microsoft.com/en-us/azure/quantum/install-python-qdk?tabs=tabid-conda`
+```bash
+python -m streamlit run app.py
+```
+
+The UI includes normal-channel, partial/full Eve attack, noisy-channel, and
+custom scenarios. It visualizes Alice-Eve-Bob, measured versus expected QBER,
+key acceptance, ciphertext, and the recovered message.
+
+Run one custom scenario:
+
+```bash
+python run.py --eve 0.5 --noise 0.0 --threshold 0.11
+```
+
+Use a custom message (maximum 32 UTF-8 bytes because the final SHA-256 key is
+256 bits):
+
+```bash
+python run.py --message "QKD demo"
+```
+
+Useful options:
+
+```text
+--eve         Eve interception probability, from 0 to 1
+--noise       simulated bit-flip probability, from 0 to 1
+--threshold   accepted QBER threshold, from 0 to 1
+--key-length  QKD bits supplied to SHA-256 (default 512)
+```
+
+## Scope and limitations
+
+This is a simulator demo, not a production QKD implementation. A real system
+also requires authenticated classical communication, physical-device security,
+loss handling, parameter estimation with finite-key bounds, and a proven
+information-reconciliation protocol. The simulator aborts if the remaining
+Alice and Bob keys differ instead of implementing reconciliation.
+
+The `bin/` and `obj/` folders, if present after opening an older checkout, are
+stale output from the retired .NET/QDK project and are not used by this version.
