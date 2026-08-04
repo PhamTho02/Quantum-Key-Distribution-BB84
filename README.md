@@ -52,6 +52,16 @@ The modern Q# project is defined by `qsharp.json`; its source is in
 python run.py
 ```
 
+Start the interactive presentation UI with:
+
+```bash
+python -m streamlit run app.py
+```
+
+The UI includes normal-channel, partial/full Eve attack, noisy-channel, and
+custom scenarios. It visualizes Alice-Eve-Bob, measured versus expected QBER,
+key acceptance, ciphertext, and the recovered message.
+
 Run one custom scenario:
 
 ```bash
